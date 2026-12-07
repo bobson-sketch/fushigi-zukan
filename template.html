@@ -13,7 +13,7 @@
    LAYOUT: よむ・クイズ・ずかんの 3 画面。スマホでは片手で届く下のほうに選択肢とボタン。 */
 :root{color-scheme:light dark;--bg:light-dark(#ff7a45,#241a1c);--paper:light-dark(#fff,#352a2e);--ink:light-dark(#22264b,#f8efe8);--soft:light-dark(#62657f,#c5b5b3);
 --line:light-dark(#e4e1ea,#57464b);--card:light-dark(#fff3ea,#43353a);--on:light-dark(#2a1208,#ffd9c7);--ok:light-dark(#087a4c,#6fdca6);--ng:light-dark(#b4372b,#ff9d8f);--go:light-dark(#22264b,#ff9a6e);--got:light-dark(#fff,#241a1c);
---E:light-dark(#ffd35c,#6d5310);--B:light-dark(#ffb3bd,#7a3440);--F:light-dark(#b9e08a,#42611b);--T:light-dark(#a5d4ff,#1f4e78);--S:light-dark(#c9c0ff,#463c86)}
+--E:light-dark(#ffd35c,#6d5310);--D:light-dark(#9fe0cf,#1c5a4c);--P:light-dark(#e6c5a0,#6a4522);--B:light-dark(#ffb3bd,#7a3440);--F:light-dark(#b9e08a,#42611b);--T:light-dark(#a5d4ff,#1f4e78);--S:light-dark(#c9c0ff,#463c86)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
@@ -37,8 +37,10 @@ h1{margin:0 auto 0 0;font-size:clamp(25px,6.4vw,34px);font-weight:900;line-heigh
 .tabs{width:100%}.tabs button{flex:1;font-size:18px}
 main{padding-top:10px;padding-bottom:18px}
 .kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px}
-@media(min-width:700px){.kinds{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.kinds button:first-child{grid-column:span 2}
+@media(min-width:700px){.kinds{grid-template-columns:repeat(4,minmax(0,1fr))}.kinds button:first-child{grid-column:auto}}
 .kinds button{min-height:44px;padding:3px 4px;border-radius:12px;background:var(--k,var(--paper));font-weight:700;font-size:15px;line-height:1.2}
+@media(max-width:360px){.kinds button{font-size:13.5px}}
 .kinds button small{display:block;font-size:13px;font-weight:500}
 .kinds button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
 .cd{background:var(--paper);border-radius:24px;overflow:hidden;box-shadow:0 6px 0 rgba(0,0,0,.16)}
@@ -99,7 +101,7 @@ main{padding-top:10px;padding-bottom:18px}
 </main>
 <footer class="foot">
   <details id="par"><summary>おうちの方へ</summary>
-    <p>動物園、役所、医療機関、百科事典、ニュース記事などのページで 1 枚ずつ確かめて書いたカードです。右上の「あ」はひらがなだけの表示で年長〜1 年生向け、「漢」はふりがなつきの漢字で、くわしい説明もつきます。研究が進むと内容が変わることがあります。</p>
+    <p>動物園、博物館、宇宙機関、役所、医療機関、百科事典、ニュース記事などのページで 1 枚ずつ確かめて書いたカードです。右上の「あ」はひらがなだけの表示で年長〜1 年生向け、「漢」はふりがなつきの漢字で、くわしい説明もつきます。研究が進むと内容が変わることがあります。</p>
     <p>読んだカード、「へぇ！」、クイズの結果は、この端末のブラウザにだけ残ります。カードがふえても記録は消えません。</p>
     <!--SOURCES-->
     <p><button class="del" id="del">きろくを ぜんぶ けす</button></p>
@@ -108,8 +110,8 @@ main{padding-top:10px;padding-bottom:18px}
 <script>
 {
 const CARDS = /*CARDS*/[];
-const KINDS = { E: 'いきもの', B: 'からだ', F: 'たべもの', T: 'みのまわり', S: 'そらと ちきゅう' };
-const RANK = [[0, '🥚', 'ふしぎの たまご'], [10, '🐣', 'ふしぎ ひよこ'], [30, '🔍', 'ふしぎ たんけんか'], [60, '🎒', 'ふしぎ はかせの でし'], [100, '🎓', 'ふしぎ はかせ'], [150, '🏅', 'ふしぎ だいはかせ'], [CARDS.length, '👑', 'ふしぎ マスター']];
+const KINDS = { E: 'いきもの', D: 'きょうりゅう など', P: 'うんちと おなら', B: 'からだ', F: 'たべもの', T: 'みのまわり', S: 'そらと ちきゅう' };
+const RANK = [[0, '🥚', 'ふしぎの たまご'], [10, '🐣', 'ふしぎ ひよこ'], [30, '🔍', 'ふしぎ たんけんか'], [60, '🎒', 'ふしぎ はかせの でし'], [100, '🎓', 'ふしぎ はかせ'], [150, '🏅', 'ふしぎ だいはかせ'], [176, '👑', 'ふしぎ マスター'], [230, '🦖', 'ふしぎ ティラノ'], [CARDS.length, '🌈', 'ふしぎ でんせつ']];
 const $ = id => document.getElementById(id), KEY = 'fushigi-rec-v1';
 const el = (t, a = {}, ...k) => { const e = document.createElement(t); for (const [n, v] of Object.entries(a)) n === 'on' ? e.onclick = v : n in e && n !== 'style' ? e[n] = v : e.setAttribute(n, v); e.append(...k.filter(x => x != null)); return e; };
 
