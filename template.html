@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ふしぎずかん</title>
+<!--HEAD-->
+<style>
+/* VOICE: 友だちに「ねえ、知ってる？」と話しかける声。まちがえても楽しい。
+   IDEA: 子どもが集めて並べる、紙のカード図鑑。箱の色は朱色、カードは白い厚紙。
+   PICTURE: 1 枚の大きなカード。上半分は種類ごとの色面に大きな絵、下半分に問いと答え。
+   COLOUR and TYPE: 朱色の箱、白い紙、紺の文字。種類は 5 色。Zen Maru Gothic だけを太さで使い分ける。
+   LAYOUT: よむ・クイズ・ずかんの 3 画面。スマホでは片手で届く下のほうに選択肢とボタン。 */
+:root{color-scheme:light dark;--bg:light-dark(#ff7a45,#241a1c);--paper:light-dark(#fff,#352a2e);--ink:light-dark(#22264b,#f8efe8);--soft:light-dark(#62657f,#c5b5b3);
+--line:light-dark(#e4e1ea,#57464b);--card:light-dark(#fff3ea,#43353a);--on:light-dark(#2a1208,#ffd9c7);--ok:light-dark(#087a4c,#6fdca6);--ng:light-dark(#b4372b,#ff9d8f);--go:light-dark(#22264b,#ff9a6e);--got:light-dark(#fff,#241a1c);
+--E:light-dark(#ffd35c,#6d5310);--B:light-dark(#ffb3bd,#7a3440);--F:light-dark(#b9e08a,#42611b);--T:light-dark(#a5d4ff,#1f4e78);--S:light-dark(#c9c0ff,#463c86)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.65 "Zen Maru Gothic","Hiragino Maru Gothic ProN",system-ui,sans-serif;overflow-x:clip;word-break:auto-phrase;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+rt{font-size:.5em;font-weight:500;line-height:1.1}
+.rb{line-height:2}
+.em{font-family:"Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif;font-style:normal;font-weight:400;line-height:1}
+.top,main,.foot{max-width:760px;margin:0 auto;padding:0 max(3.5vw,12px)}
+.top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-top:12px}
+h1{margin:0 auto 0 0;font-size:clamp(25px,6.4vw,34px);font-weight:900;line-height:1.15;color:var(--on)}
+.seg{display:flex;gap:3px;padding:4px;background:var(--paper);border-radius:99px}
+.seg button{min-height:44px;padding:0 13px;border-radius:99px;font-weight:700;font-size:16px;color:var(--soft);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#yomi button{width:48px;padding:0;font-size:20px;font-weight:900}
+.ic{width:52px;height:52px;border-radius:50%;background:var(--paper);display:grid;place-items:center;flex:none}
+.ic svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic[aria-pressed=false] .on,.ic[aria-pressed=true] .off{display:none}
+.tabs{width:100%}.tabs button{flex:1;font-size:18px}
+main{padding-top:10px;padding-bottom:18px}
+.kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px}
+@media(min-width:700px){.kinds{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.kinds button{min-height:44px;padding:3px 4px;border-radius:12px;background:var(--k,var(--paper));font-weight:700;font-size:15px;line-height:1.2}
+.kinds button small{display:block;font-size:13px;font-weight:500}
+.kinds button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.cd{background:var(--paper);border-radius:24px;overflow:hidden;box-shadow:0 6px 0 rgba(0,0,0,.16)}
+.pic{position:relative;background:var(--k);display:grid;place-items:center;height:clamp(118px,21vh,190px)}
+.pic .em{font-size:clamp(76px,14vh,124px)}
+.pic .no{position:absolute;left:14px;top:8px;font-weight:700;font-size:14px}
+.pic .ic{position:absolute;right:10px;bottom:10px;width:48px;height:48px}
+.in{padding:14px clamp(14px,4vw,28px) 20px}
+.q{margin:0 0 12px;font-size:clamp(21px,5.4vw,27px);font-weight:900;line-height:1.5;text-wrap:pretty}
+.q.rb,.op.rb{line-height:1.9}
+.ops{display:grid;gap:9px}
+.op{min-height:56px;padding:7px 16px;border-radius:16px;background:var(--card);border:3px solid transparent;text-align:left;font-weight:700;font-size:clamp(18px,4.6vw,21px);line-height:1.4;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.op[disabled]{cursor:default;color:var(--soft)}
+.op.ok{border-color:var(--ok);color:var(--ink)}.op.ng{border-color:var(--ng)}
+.op b{flex:none;font-size:15px}.op.ok b{color:var(--ok)}.op.ng b{color:var(--ng)}
+.ans{margin-top:14px;animation:up .28s ease-out}
+@keyframes up{from{opacity:0;transform:translateY(10px)}}
+.ans h3{margin:0 0 2px;font-size:21px;font-weight:900}
+.ans p{margin:0 0 8px;font-size:clamp(18px,4.6vw,20px)}
+.ans .more{padding-top:8px;border-top:2px dotted var(--line);font-size:17px}
+.ans .src{font-size:14px;color:var(--soft);margin:4px 0 0}
+.act{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:12px}
+.bt{min-height:56px;padding:6px 18px;border-radius:18px;font-weight:900;font-size:19px;background:var(--card);line-height:1.25}
+.bt.go{background:var(--go);color:var(--got)}
+.bt.he[aria-pressed=true]{background:#ffd35c;color:#22264b}
+.bt:active,.op:not([disabled]):active,.cl:active{transform:translateY(2px)}
+.prog{margin:14px 2px 0;color:var(--on);font-weight:700;font-size:16px;display:grid;gap:5px}
+.bar{height:14px;border-radius:9px;background:light-dark(#ffffff80,#ffffff26);overflow:hidden}.bar i{display:block;height:100%;background:var(--ink);border-radius:9px;transition:width .4s}
+.panel{background:var(--paper);border-radius:24px;padding:20px clamp(14px,4vw,28px);box-shadow:0 6px 0 rgba(0,0,0,.16)}
+.panel h2{margin:0 0 6px;font-size:25px;font-weight:900;line-height:1.35}.panel p{margin:0 0 14px}
+.panel .bt{display:block;width:100%;margin-top:10px}.bt[disabled]{opacity:.5;cursor:default}
+.score{font-size:58px;font-weight:900;line-height:1.1;margin:4px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:7px}
+.cl{position:relative;aspect-ratio:1;border-radius:14px;background:var(--k);display:grid;place-items:center}
+.cl .em{font-size:36px}
+.cl.un{background:light-dark(#ffffff5c,#ffffff14);color:var(--on);font-weight:900;font-size:24px;cursor:default}
+.cl u{position:absolute;right:3px;top:3px;width:15px;height:15px;border-radius:50%;background:#d8322a;border:2px solid #fff}
+.rank{display:flex;gap:14px;align-items:center;margin-bottom:12px;padding:12px 18px}.rank .em{font-size:46px}.rank b{display:block;font-size:20px;font-weight:900;line-height:1.3}.rank span{font-size:15px;color:var(--soft);display:block;line-height:1.4}
+.foot{padding-bottom:30px;color:var(--on);font-size:14px}
+.foot summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+.foot p{margin:0 0 10px}.foot a{color:inherit}.foot ol{padding-left:0;list-style:none;margin:0}.foot li{padding:4px 0}
+.del{min-height:44px;padding:0 16px;border-radius:12px;background:var(--paper);color:var(--ng);font-weight:700}
+@media(max-width:400px){.seg button{padding:0 10px}.tabs button{font-size:17px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>ふしぎずかん</h1>
+  <div class="seg" id="yomi" aria-label="もじ"><button data-y="k" aria-label="ひらがな">あ</button><button data-y="j" aria-label="かんじと ふりがな">漢</button></div>
+  <button class="ic" id="snd" aria-label="こえ"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+  <nav class="seg tabs" id="tabs"><button data-t="read">よむ</button><button data-t="quiz">クイズ</button><button data-t="book">ずかん</button></nav>
+</header>
+<main>
+  <div class="kinds" id="kinds"></div>
+  <section id="stage" aria-live="polite"></section>
+  <div class="prog" id="prog"></div>
+</main>
+<footer class="foot">
+  <details id="par"><summary>おうちの方へ</summary>
+    <p>動物園、役所、医療機関、百科事典、ニュース記事などのページで 1 枚ずつ確かめて書いたカードです。右上の「あ」はひらがなだけの表示で年長〜1 年生向け、「漢」はふりがなつきの漢字で、くわしい説明もつきます。研究が進むと内容が変わることがあります。</p>
+    <p>読んだカード、「へぇ！」、クイズの結果は、この端末のブラウザにだけ残ります。カードがふえても記録は消えません。</p>
+    <!--SOURCES-->
+    <p><button class="del" id="del">きろくを ぜんぶ けす</button></p>
+  </details>
+</footer>
+<script>
+{
+const CARDS = /*CARDS*/[];
+const KINDS = { E: 'いきもの', B: 'からだ', F: 'たべもの', T: 'みのまわり', S: 'そらと ちきゅう' };
+const RANK = [[0, '🥚', 'ふしぎの たまご'], [10, '🐣', 'ふしぎ ひよこ'], [30, '🔍', 'ふしぎ たんけんか'], [60, '🎒', 'ふしぎ はかせの でし'], [100, '🎓', 'ふしぎ はかせ'], [150, '🏅', 'ふしぎ だいはかせ'], [CARDS.length, '👑', 'ふしぎ マスター']];
+const $ = id => document.getElementById(id), KEY = 'fushigi-rec-v1';
+const el = (t, a = {}, ...k) => { const e = document.createElement(t); for (const [n, v] of Object.entries(a)) n === 'on' ? e.onclick = v : n in e && n !== 'style' ? e[n] = v : e.setAttribute(n, v); e.append(...k.filter(x => x != null)); return e; };
+
+// ---------- 記録 ----------
+// r: { カードの番号: [読んだ回数, 最後に正解したか] }、h: へぇ！のカード
+let R = { r: {}, h: {}, y: 'k', s: true, best: 0 };
+const good = v => v && typeof v === 'object' && v.r && v.h;
+try { for (const k of [KEY, KEY + '.bak']) { let v; try { v = JSON.parse(localStorage.getItem(k)); } catch (e) {} if (good(v)) { R = { ...R, ...v }; break; } } } catch (e) {}
+function save() { try { const old = localStorage.getItem(KEY); if (old) localStorage.setItem(KEY + '.bak', old); localStorage.setItem(KEY, JSON.stringify(R)); } catch (e) {} }
+const seen = c => !!R.r[c.i], count = f => CARDS.filter(f).length;
+
+// ---------- 文字 ----------
+// 原稿の「漢字[かんじ]」から、ひらがな表示・ふりがな表示・読み上げ用を作る
+const RB = /([一-鿿々〆]+)\[([ぁ-ゖー]+)\]/g;
+const plain = t => t.replace(RB, '$1').replace(/ /g, '');
+function txt(t) {
+  if (R.y === 'k') return [t.replace(RB, '$2')];
+  const out = []; let i = 0; t = t.replace(/ /g, '');
+  for (const m of t.matchAll(RB)) { if (m.index > i) out.push(t.slice(i, m.index)); out.push(el('ruby', {}, m[1], el('rt', {}, m[2]))); i = m.index + m[0].length; }
+  if (i < t.length) out.push(t.slice(i));
+  return out;
+}
+const rb = () => R.y === 'j' ? ' rb' : '';
+const ui = (k, j) => R.y === 'k' ? k : j;
+
+// ---------- 声と音 ----------
+let ac, touched = false;
+addEventListener('pointerdown', () => touched = true, { once: true });
+function say(...ts) {
+  try { speechSynthesis.cancel(); if (!R.s || !touched) return; for (const t of ts) { const u = new SpeechSynthesisUtterance(plain(t)); u.lang = 'ja-JP'; u.rate = .95; speechSynthesis.speak(u); } } catch (e) {}
+}
+function tone(fs) {
+  if (!R.s) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    fs.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .09; o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.12, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .2); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .25); });
+  } catch (e) {}
+}
+
+// ---------- 状態 ----------
+let tab = 'read', kind = '', cur = null, picked = null, order = [], quiz = null, back = false;
+const pool = () => CARDS.filter(c => !kind || c.i[0] === kind);
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function open(c) { cur = c; picked = null; order = shuffle([0, 1, 2]); }
+// まだ読んでいないカードを先に。全部読んだら、読んだ回数の少ないものから
+function nextCard() {
+  const p = pool().filter(c => c !== cur), un = p.filter(c => !seen(c));
+  if (un.length) return open(shuffle(un)[0]);
+  const min = Math.min(...p.map(c => R.r[c.i][0])); open(shuffle(p.filter(c => R.r[c.i][0] === min))[0]);
+}
+
+// ---------- カード ----------
+const SPK = '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>';
+function pick(n) {
+  if (picked != null) return;
+  picked = n; const hit = n === 0, r = R.r[cur.i] || [0, 0], first = !seen(cur);
+  R.r[cur.i] = [r[0] + 1, hit ? 1 : 0]; if (quiz) quiz.res.push(hit);
+  save(); tone(hit ? [660, 880, 1100] : [440, 390]); draw();
+  const up = RANK.findIndex(x => x[0] === count(seen));
+  if (first && up > 0) $('lv').textContent = `${RANK[up][1]} 「${RANK[up][2]}」に なったよ！`;
+  say((hit ? 'あたり。' : 'こたえは、' + cur.c[0] + '。') + cur.s);
+  $('ans').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function cardView(foot) {
+  const c = cur, done = picked != null;
+  const sp = el('button', { className: 'ic', ariaLabel: 'よみあげる', innerHTML: SPK, on: () => { touched = true; const s = R.s; R.s = true; say(c.q, ...(done ? [c.c[0] + '。' + c.s, ...(R.y === 'j' ? [c.m] : [])] : order.map((n, i) => `${i + 1}、${c.c[n]}。`))); R.s = s; } });
+  const ops = el('div', { className: 'ops' }, ...order.map(n => el('button', { className: 'op' + rb() + (done ? n === 0 ? ' ok' : n === picked ? ' ng' : '' : ''), disabled: done, on: () => pick(n) }, el('span', {}, ...txt(c.c[n])), done && n === 0 ? el('b', {}, 'せいかい') : done && n === picked ? el('b', {}, 'えらんだ') : null)));
+  const ans = done ? el('div', { className: 'ans', id: 'ans' }, el('h3', {}, picked === 0 ? 'あたり！' : 'へぇ、そうなんだ！'), el('p', { className: rb().trim() }, ...txt(c.s)),
+    R.y === 'j' ? el('p', { className: 'more rb' }, ...txt(c.m)) : null, el('p', { id: 'lv', style: 'font-weight:900;margin:0' }), el('p', { className: 'src' }, ui('しらべた ところ：', '調べたところ：') + c.n),
+    el('div', { className: 'act' }, el('button', { className: 'bt he', ariaPressed: !!R.h[c.i], on: e => { R.h[c.i] ? delete R.h[c.i] : R.h[c.i] = 1; save(); e.currentTarget.ariaPressed = !!R.h[c.i]; if (R.h[c.i]) tone([880, 1175]); } }, 'へぇ！'), foot)) : null;
+  return el('article', { className: 'cd', style: `--k:var(--${c.i[0]})` }, el('div', { className: 'pic' }, el('span', { className: 'no' }, KINDS[c.i[0]]), el('i', { className: 'em' }, c.e), sp), el('div', { className: 'in' }, el('h2', { className: 'q' + rb() }, ...txt(c.q)), ops, ans));
+}
+const go = (t, f) => el('button', { className: 'bt go', on: f }, t);
+const toTop = () => scrollTo({ top: 0, behavior: 'smooth' });
+
+// ---------- 3 つの画面 ----------
+function readView() {
+  if (!cur) nextCard();
+  return cardView(back ? go('ずかんに もどる', () => { back = false; cur = null; tab = 'book'; draw(); }) : go(ui('つぎの ふしぎ', 'つぎのふしぎ'), () => { nextCard(); draw(); toTop(); say(cur.q); }));
+}
+function startQuiz(cs) { quiz = { cs: shuffle(cs).slice(0, 10), n: 0, res: [] }; open(quiz.cs[0]); draw(); toTop(); say(cur.q); }
+function quizView() {
+  if (!quiz) {
+    const rd = CARDS.filter(seen), he = CARDS.filter(c => R.h[c.i]), ng = rd.filter(c => !R.r[c.i][1]);
+    const b = (t, cs, min) => el('button', { className: 'bt' + (min === 5 ? ' go' : ''), disabled: cs.length < min, on: () => startQuiz(cs) }, `${t}（${cs.length}まい）`);
+    return el('div', { className: 'panel' }, el('h2', {}, 'おぼえて いるかな？'), el('p', {}, rd.length < 5 ? `よんだ カードから もんだいが でるよ。あと ${5 - rd.length}まい よむと できるよ。` : 'よんだ カードから 10もん でるよ。おうちの 人にも だして みてね。'),
+      b('よんだ カード', rd, 5), b('へぇ！の カード', he, 1), b('まちがえた カード', ng, 1), R.best ? el('p', { style: 'margin:14px 0 0' }, `いちばん よかった とき：${R.best}もん せいかい`) : null);
+  }
+  if (quiz.n >= quiz.cs.length) {
+    const s = quiz.res.filter(Boolean).length, all = quiz.cs.length;
+    return el('div', { className: 'panel' }, el('h2', {}, s === all ? 'ぜんぶ せいかい！' : s >= all * .7 ? 'すごい！ よく おぼえて いるね' : 'おもしろかったね！'), el('p', { className: 'score' }, `${s} / ${all}`), go('もういちど', () => startQuiz(quiz.cs)), el('button', { className: 'bt', on: () => { quiz = null; cur = null; draw(); } }, 'クイズを えらぶ'));
+  }
+  const last = quiz.n === quiz.cs.length - 1;
+  return cardView(go(last ? 'けっかを みる' : 'つぎの もんだい', () => {
+    quiz.n++;
+    if (last) { const s = quiz.res.filter(Boolean).length; if (s > R.best) { R.best = s; save(); } draw(); tone([523, 659, 784, 1047]); }
+    else { open(quiz.cs[quiz.n]); draw(); say(cur.q); }
+    toTop();
+  }));
+}
+function bookView() {
+  const n = count(seen), k = RANK.filter(x => n >= x[0]).pop(), nx = RANK.find(x => x[0] > n);
+  return el('div', {}, el('div', { className: 'panel rank' }, el('i', { className: 'em' }, k[1]), el('div', {}, el('b', {}, k[2]), el('span', {}, nx ? `あと ${nx[0] - n}まいで「${nx[2]}」` : 'ぜんぶ よんだよ！ おめでとう！'))),
+    el('div', { className: 'grid' }, ...pool().map(c => seen(c) ? el('button', { className: 'cl', style: `--k:var(--${c.i[0]})`, ariaLabel: c.q.replace(RB, '$2'), on: () => { open(c); picked = 0; order = [0, 1, 2]; back = true; tab = 'read'; draw(); toTop(); } }, el('i', { className: 'em' }, c.e), R.h[c.i] ? el('u') : null) : el('span', { className: 'cl un', ariaLabel: 'まだ よんで いない カード' }, '？'))));
+}
+function draw() {
+  for (const b of $('yomi').children) b.setAttribute('aria-pressed', b.dataset.y === R.y);
+  for (const b of $('tabs').children) b.setAttribute('aria-pressed', b.dataset.t === (back ? 'book' : tab));
+  $('snd').setAttribute('aria-pressed', !!R.s);
+  $('kinds').hidden = tab === 'quiz' || back;
+  $('kinds').replaceChildren(...['', ...Object.keys(KINDS)].map(k => { const f = c => !k || c.i[0] === k; return el('button', { style: k ? `--k:var(--${k})` : '', ariaPressed: kind === k, on: () => { kind = k; if (tab === 'read') nextCard(); draw(); } }, k ? KINDS[k] : 'ぜんぶ', el('small', {}, `${count(c => f(c) && seen(c))}/${count(f)}`)); }));
+  $('stage').replaceChildren(tab === 'read' ? readView() : tab === 'quiz' ? quizView() : bookView());
+  const n = count(seen);
+  $('prog').hidden = tab === 'book';
+  const inQ = tab === 'quiz' && quiz && quiz.n < quiz.cs.length, w = inQ ? (quiz.n + (picked != null)) / quiz.cs.length : n / CARDS.length;
+  $('prog').replaceChildren(el('span', {}, inQ ? `${quiz.n + 1}もんめ / ${quiz.cs.length}もん` : `${n}まい よんだ / ぜんぶで ${CARDS.length}まい`), el('div', { className: 'bar' }, el('i', { style: `width:${(w * 100).toFixed(1)}%` })));
+}
+
+// ---------- ボタン ----------
+for (const b of $('tabs').children) b.onclick = () => { if (tab === b.dataset.t && !back) return; tab = b.dataset.t; back = false; quiz = null; cur = null; say(''); draw(); };
+for (const b of $('yomi').children) b.onclick = () => { R.y = b.dataset.y; save(); draw(); };
+$('snd').onclick = () => { R.s = !R.s; save(); if (!R.s) try { speechSynthesis.cancel(); } catch (e) {} draw(); };
+let sure = 0;
+$('del').onclick = e => { const b = e.currentTarget; if (!sure) { sure = 1; b.textContent = 'ほんとうに けす？ もういちど おすと きえます'; setTimeout(() => { sure = 0; b.textContent = 'きろくを ぜんぶ けす'; }, 5000); return; }
+  R.r = {}; R.h = {}; R.best = 0; try { localStorage.removeItem(KEY + '.bak'); localStorage.setItem(KEY, JSON.stringify(R)); } catch (er) {} cur = null; quiz = null; back = false; sure = 0; b.textContent = 'けしました'; draw(); };
+draw();
+/*SW*/
+}
+</script>
+</body>
+</html>
