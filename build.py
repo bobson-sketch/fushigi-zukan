@@ -15,7 +15,7 @@ HEAD = """<meta name="apple-mobile-web-app-title" content="ふしぎ">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="fonts/fonts.css">"""
-SW = 'if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});\nif("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});'
+SW = 'if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});\nif("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});\ntry{if(sessionStorage.getItem("manabi")){const a=document.createElement("a");a.href="/manabi/";a.textContent="← まなびに もどる";a.style.cssText="display:flex;align-items:center;min-height:44px;padding:0 16px;background:#ffc94d;color:#3b2a06;font-weight:700;font-size:16px;text-decoration:none";document.body.prepend(a)}}catch(e){}'
 cards, bad = load()
 if bad: sys.exit("\n".join(bad))
 data = "[\n" + ",\n".join(json.dumps(dict(i=c["i"], e=c["e"], q=c["q"], c=c["c"], s=c["s"], m=c["m"], n=c["src"][0]), ensure_ascii=False, separators=(",", ":")) for c in cards) + "\n]"
