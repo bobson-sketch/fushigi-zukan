@@ -63,6 +63,10 @@ main{padding-top:10px;padding-bottom:18px}
 .op[disabled]{cursor:default;color:var(--soft)}
 .op.ok{border-color:var(--ok);color:var(--ink)}.op.ng{border-color:var(--ng)}
 .op b{flex:none;font-size:15px}.op.ok b{color:var(--ok)}.op.ng b{color:var(--ng)}
+.held{pointer-events:none;opacity:.55;transition:opacity .2s}
+.ans .tm{display:block;height:5px;width:100%;border-radius:3px;background:var(--ink);opacity:.3;margin:0 0 8px;animation:tm linear forwards}@keyframes tm{to{width:0}}
+.re{display:inline-block;margin:0 0 8px;padding:2px 12px;border-radius:99px;background:#d9342b;color:#fff;font-weight:900;font-size:15px}
+.gold{margin:6px 0 12px;padding:8px 14px;border-radius:16px;background:light-dark(#fff3c4,#4a3a08);border:3px solid #e8b400}.gold b{display:block;font-size:22px;font-weight:900}.gold p{margin:2px 0}.panel .sm{font-size:15px;color:var(--soft)}
 .ans{margin-top:14px;animation:up .28s ease-out}
 @keyframes up{from{opacity:0;transform:translateY(10px)}}
 .ans h3{margin:0 0 2px;font-size:21px;font-weight:900}
@@ -425,11 +429,12 @@ const el = (t, a = {}, ...k) => { const e = document.createElement(t); for (cons
 
 // ---------- 記録 ----------
 // r: { カードの番号: [読んだ回数, 最後に正解したか] }、h: へぇ！のカード
-let R = { r: {}, h: {}, y: 'k', s: true, best: 0 };
+let R = { r: {}, h: {}, y: 'k', s: true, best: 0, gd: {} };
 const good = v => v && typeof v === 'object' && v.r && v.h;
 try { for (const k of [KEY, KEY + '.bak']) { let v; try { v = JSON.parse(localStorage.getItem(k)); } catch (e) {} if (good(v)) { R = { ...R, ...v }; break; } } } catch (e) {}
 function save() { try { const old = localStorage.getItem(KEY); if (old) localStorage.setItem(KEY + '.bak', old); localStorage.setItem(KEY, JSON.stringify(R)); } catch (e) {} }
 const seen = c => !!R.r[c.i], count = f => CARDS.filter(f).length;
+const today = () => { const dt = new Date(); return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`; };
 
 // ---------- 文字 ----------
 // 原稿の「漢字[かんじ]」から、ひらがな表示・ふりがな表示・読み上げ用を作る
@@ -478,12 +483,17 @@ function nextCard() {
 
 // ---------- カード ----------
 const SPK = '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>';
+// まちがえたら、こたえを 読み上げる あいだ 2〜3.5 秒「つぎ」を おせない。でたらめに おして すすむのを ふせぐ
+let holdTo = 0, holdMs = 0; const held = () => Date.now() < holdTo;
 function pick(n) {
   if (picked != null) return;
   picked = n; const hit = n === 0, r = R.r[cur.i] || [0, 0], first = !seen(cur);
   // まなびのスタンプ帳が読む、その日に読んだ枚数
-  const dt = new Date(), dk = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`; R.d = R.d || {}; R.d[dk] = (R.d[dk] || 0) + 1;
-  R.r[cur.i] = [r[0] + 1, hit ? 1 : 0]; if (quiz) quiz.res.push(hit);
+  const dk = today(); R.d = R.d || {}; R.d[dk] = (R.d[dk] || 0) + 1;
+  R.r[cur.i] = [r[0] + 1, hit ? 1 : 0];
+  // クイズで まちがえた カードは、その回の さいごに もう一度。正解すれば「なおした」に かぞえる
+  if (quiz) { const i = quiz.n; quiz.ok[i] = hit; if (quiz.re[i]) { if (hit) quiz.fix++; } else { quiz.res.push(hit); if (!hit) { quiz.cs.push(cur); quiz.re[quiz.cs.length - 1] = 1; } } }
+  if (!hit) { holdMs = 2000 + Math.min(1500, plain(cur.c[0] + cur.s).length * 30); holdTo = Date.now() + holdMs; setTimeout(() => document.querySelectorAll('.held').forEach(e => e.classList.remove('held')), holdMs); }
   save(); tone(hit ? [660, 880, 1100] : [440, 390]); draw();
   const up = RANK.findIndex(x => x[0] === count(seen));
   if (first && up > 0) $('lv').textContent = `${RANK[up][1]} 「${RANK[up][2]}」に なったよ！`;
@@ -494,12 +504,13 @@ function cardView(foot) {
   const c = cur, done = picked != null;
   const sp = el('button', { className: 'ic', ariaLabel: 'よみあげる', innerHTML: SPK, on: () => { touched = true; const s = R.s; R.s = true; say(c.q, ...(done ? [c.c[0] + '。' + c.s, ...(R.y === 'j' ? [c.m] : [])] : order.map((n, i) => `${i + 1}、${c.c[n]}。`))); R.s = s; } });
   const ops = el('div', { className: 'ops' }, ...order.map(n => el('button', { className: 'op' + rb() + (done ? n === 0 ? ' ok' : n === picked ? ' ng' : '' : ''), disabled: done, on: () => pick(n) }, el('span', {}, ...txt(c.c[n])), done && n === 0 ? el('b', {}, 'せいかい') : done && n === picked ? el('b', {}, 'えらんだ') : null)));
-  const ans = done ? el('div', { className: 'ans', id: 'ans' }, el('h3', {}, picked === 0 ? 'あたり！' : 'へぇ、そうなんだ！'), el('p', { className: rb().trim() }, ...txt(c.s)),
+  if (foot && held()) foot.classList.add('held');
+  const ans = done ? el('div', { className: 'ans', id: 'ans' }, el('h3', {}, picked === 0 ? 'あたり！' : 'へぇ、そうなんだ！'), held() ? el('i', { className: 'tm', style: `animation-duration:${holdTo - Date.now()}ms` }) : null, el('p', { className: rb().trim() }, ...txt(c.s)),
     R.y === 'j' ? el('p', { className: 'more rb' }, ...txt(c.m)) : null, el('p', { id: 'lv', style: 'font-weight:900;margin:0' }), el('p', { className: 'src' }, ui('しらべた ところ：', '調べたところ：') + c.n),
     el('div', { className: 'act' }, el('button', { className: 'bt he', ariaPressed: !!R.h[c.i], on: e => { R.h[c.i] ? delete R.h[c.i] : R.h[c.i] = 1; save(); e.currentTarget.ariaPressed = !!R.h[c.i]; if (R.h[c.i]) tone([880, 1175]); } }, 'へぇ！'), foot)) : null;
   return el('article', { className: 'cd', style: `--k:var(--${c.i[0]})` }, el('div', { className: 'pic' }, el('span', { className: 'no' }, KINDS[c.i[0]]), el('i', { className: 'em' }, c.e), sp), el('div', { className: 'in' }, el('h2', { className: 'q' + rb() }, ...txt(c.q)), ops, ans));
 }
-const go = (t, f) => el('button', { className: 'bt go', on: f }, t);
+const go = (t, f) => el('button', { className: 'bt go', on: () => held() ? 0 : f() }, t);
 const toTop = () => scrollTo({ top: 0, behavior: 'smooth' });
 
 // ---------- 3 つの画面 ----------
@@ -507,7 +518,7 @@ function readView() {
   if (!cur) nextCard();
   return cardView(back ? go('ずかんに もどる', () => { back = false; cur = null; tab = 'book'; draw(); }) : go(ui('つぎの ふしぎ', 'つぎのふしぎ'), () => { nextCard(); draw(); toTop(); say(cur.q); }));
 }
-function startQuiz(cs) { quiz = { cs: shuffle(cs).slice(0, 10), n: 0, res: [] }; open(quiz.cs[0]); draw(); toTop(); say(cur.q); }
+function startQuiz(cs) { holdTo = 0; const b = shuffle(cs).slice(0, 10); quiz = { b, cs: [...b], n: 0, res: [], ok: [], re: [], fix: 0 }; open(quiz.cs[0]); draw(); toTop(); say(cur.q); }
 function quizView() {
   if (!quiz) {
     const rd = CARDS.filter(seen), he = CARDS.filter(c => R.h[c.i]), ng = rd.filter(c => !R.r[c.i][1]);
@@ -516,16 +527,22 @@ function quizView() {
       b('よんだ カード', rd, 5), b('へぇ！の カード', he, 1), b('まちがえた カード', ng, 1), R.best ? el('p', { style: 'margin:14px 0 0' }, `いちばん よかった とき：${R.best}もん せいかい`) : null);
   }
   if (quiz.n >= quiz.cs.length) {
-    const s = quiz.res.filter(Boolean).length, all = quiz.cs.length;
-    return el('div', { className: 'panel' }, el('h2', {}, s === all ? 'ぜんぶ せいかい！' : s >= all * .7 ? 'すごい！ よく おぼえて いるね' : 'おもしろかったね！'), el('p', { className: 'score' }, `${s} / ${all}`), go('もういちど', () => startQuiz(quiz.cs)), el('button', { className: 'bt', on: () => { quiz = null; cur = null; draw(); } }, 'クイズを えらぶ'));
+    const s = quiz.res.filter(Boolean).length, all = quiz.res.length;
+    return el('div', { className: 'panel' }, el('h2', {}, s === all ? 'ぜんぶ せいかい！' : s >= all * .7 ? 'すごい！ よく おぼえて いるね' : 'おもしろかったね！'), el('p', { className: 'score' }, `${s} / ${all}`),
+      quiz.gold ? el('div', { className: 'gold' }, el('b', {}, '🥇 きんの ハンコ！'), el('p', {}, quiz.had ? 'きょうの きんの ハンコは もう もらって いるよ。また あした ねらおう。' : 'まなびの スタンプちょうに 1こ おまけ。1かいめで ていねいに こたえたね。')) : null,
+      quiz.fix ? el('p', {}, `さいごに ${quiz.fix}もん なおしたね！`) : null, !quiz.gold && all >= 10 ? el('p', { className: 'sm' }, '1かいめで 8もん せいかいすると、きんの ハンコが もらえるよ。') : null,
+      go('もういちど', () => startQuiz(quiz.b)), el('button', { className: 'bt', on: () => { quiz = null; cur = null; draw(); } }, 'クイズを えらぶ'));
   }
   const last = quiz.n === quiz.cs.length - 1;
-  return cardView(go(last ? 'けっかを みる' : 'つぎの もんだい', () => {
+  const card = cardView(go(last ? 'けっかを みる' : 'つぎの もんだい', () => {
     quiz.n++;
-    if (last) { const s = quiz.res.filter(Boolean).length; if (s > R.best) { R.best = s; save(); } draw(); tone([523, 659, 784, 1047]); }
+    // 10 もんの うち 8 もん いじょうを 1 かいめで せいかいした 回は「きんの ハンコ」。まなびの スタンプちょうが 1 日 1 こ たす
+    if (last) { const s = quiz.res.filter(Boolean).length, d = today(); if (s > R.best) R.best = s; quiz.gold = quiz.res.length >= 10 && s >= 8; if (quiz.gold) { R.gd = R.gd || {}; quiz.had = (R.gd[d] || 0) > 0; R.gd[d] = (R.gd[d] || 0) + 1; } save(); draw(); tone(quiz.gold ? [523, 659, 784, 1047, 1319] : [523, 659, 784, 1047]); }
     else { open(quiz.cs[quiz.n]); draw(); say(cur.q); }
     toTop();
   }));
+  if (quiz.re[quiz.n]) card.querySelector('.in').prepend(el('span', { className: 're' }, 'もういちど！ さっき まちがえた もんだい'));
+  return card;
 }
 function bookView() {
   const n = count(seen), k = RANK.filter(x => n >= x[0]).pop(), nx = RANK.find(x => x[0] > n);
@@ -551,7 +568,7 @@ for (const b of $('yomi').children) b.onclick = () => { R.y = b.dataset.y; save(
 $('snd').onclick = () => { R.s = !R.s; save(); if (!R.s) try { speechSynthesis.cancel(); } catch (e) {} draw(); };
 let sure = 0;
 $('del').onclick = e => { const b = e.currentTarget; if (!sure) { sure = 1; b.textContent = 'ほんとうに けす？ もういちど おすと きえます'; setTimeout(() => { sure = 0; b.textContent = 'きろくを ぜんぶ けす'; }, 5000); return; }
-  R.r = {}; R.h = {}; R.d = {}; R.best = 0; try { localStorage.removeItem(KEY + '.bak'); localStorage.setItem(KEY, JSON.stringify(R)); } catch (er) {} cur = null; quiz = null; back = false; sure = 0; b.textContent = 'けしました'; draw(); };
+  R.r = {}; R.h = {}; R.d = {}; R.gd = {}; R.best = 0; try { localStorage.removeItem(KEY + '.bak'); localStorage.setItem(KEY, JSON.stringify(R)); } catch (er) {} cur = null; quiz = null; back = false; sure = 0; b.textContent = 'けしました'; draw(); };
 draw();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
