@@ -168,6 +168,8 @@ const SPK = '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="curr
 function pick(n) {
   if (picked != null) return;
   picked = n; const hit = n === 0, r = R.r[cur.i] || [0, 0], first = !seen(cur);
+  // まなびのスタンプ帳が読む、その日に読んだ枚数
+  const dt = new Date(), dk = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`; R.d = R.d || {}; R.d[dk] = (R.d[dk] || 0) + 1;
   R.r[cur.i] = [r[0] + 1, hit ? 1 : 0]; if (quiz) quiz.res.push(hit);
   save(); tone(hit ? [660, 880, 1100] : [440, 390]); draw();
   const up = RANK.findIndex(x => x[0] === count(seen));
@@ -236,7 +238,7 @@ for (const b of $('yomi').children) b.onclick = () => { R.y = b.dataset.y; save(
 $('snd').onclick = () => { R.s = !R.s; save(); if (!R.s) try { speechSynthesis.cancel(); } catch (e) {} draw(); };
 let sure = 0;
 $('del').onclick = e => { const b = e.currentTarget; if (!sure) { sure = 1; b.textContent = 'ほんとうに けす？ もういちど おすと きえます'; setTimeout(() => { sure = 0; b.textContent = 'きろくを ぜんぶ けす'; }, 5000); return; }
-  R.r = {}; R.h = {}; R.best = 0; try { localStorage.removeItem(KEY + '.bak'); localStorage.setItem(KEY, JSON.stringify(R)); } catch (er) {} cur = null; quiz = null; back = false; sure = 0; b.textContent = 'けしました'; draw(); };
+  R.r = {}; R.h = {}; R.d = {}; R.best = 0; try { localStorage.removeItem(KEY + '.bak'); localStorage.setItem(KEY, JSON.stringify(R)); } catch (er) {} cur = null; quiz = null; back = false; sure = 0; b.textContent = 'けしました'; draw(); };
 draw();
 /*SW*/
 }
